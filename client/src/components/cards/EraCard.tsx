@@ -1,27 +1,27 @@
 import Link from 'next/link';
+import Image from '@/components/AtlasImage';
 import { Era } from '@/types';
+import { formatYear } from '@/lib/history';
 
 interface EraCardProps {
   era: Era;
   regionSlug: string;
+  kingdomCount?: number;
+  warCount?: number;
 }
 
 /**
  * Formats a year number for display.
  * Negative years become "X BCE", positive become "X CE".
  */
-function formatYear(year: number): string {
-  if (year < 0) return `${Math.abs(year)} BCE`;
-  return `${year} CE`;
-}
-
-export default function EraCard({ era, regionSlug }: EraCardProps) {
+export default function EraCard({ era, regionSlug, kingdomCount, warCount }: EraCardProps) {
   return (
     <Link
       href={`/region/${regionSlug}/${era.slug}`}
       className="era-card"
       id={`era-${era.slug}`}
     >
+      {era.image?.url && <Image src={era.image.url} alt={era.image.altText || era.name} width={640} height={360} unoptimized className="era-card-image" sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 33vw" />}
       {/* Year range badge */}
       <div className="era-card-badge">
         {formatYear(era.startYear)} — {formatYear(era.endYear)}
@@ -40,11 +40,11 @@ export default function EraCard({ era, regionSlug }: EraCardProps) {
           </div>
           <div className="era-card-stat">
             <span className="era-card-stat-icon">🏴</span>
-            <span className="era-card-stat-text">Wars</span>
+            <span className="era-card-stat-text">{warCount ?? 'Explore'} Wars</span>
           </div>
           <div className="era-card-stat">
             <span className="era-card-stat-icon">👑</span>
-            <span className="era-card-stat-text">Kingdoms</span>
+            <span className="era-card-stat-text">{kingdomCount ?? 'Explore'} Kingdoms</span>
           </div>
         </div>
       </div>

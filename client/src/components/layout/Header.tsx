@@ -1,191 +1,52 @@
-'use client';
+"use client";
 
 import Link from 'next/link';
-import { useState, useEffect, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-type Theme = 'dark' | 'light';
+function subscribeTheme(callback: () => void) {
+  const observer = new MutationObserver(callback);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
+}
+const links = [['/', 'Home'], ['/timeline', 'Timeline'], ['/map', 'Maps'], ['/search', 'Search']];
 
 export default function Header() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [theme, setTheme] = useState<Theme>('dark');
-  const [mounted, setMounted] = useState(false);
-
+  const pathname = usePathname();
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+  const menuOpen = menuPath === pathname;
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const theme = useSyncExternalStore(subscribeTheme, () => document.documentElement.dataset.theme ?? 'dark', () => 'dark');
   useEffect(() => {
-    // Reading localStorage after mount to avoid hydration mismatch
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-    try {
-      const stored = localStorage.getItem('theme');
-      if (stored === 'light' || stored === 'dark') {
-        setTheme(stored);
-        document.documentElement.setAttribute('data-theme', stored);
-      }
-    } catch (e) {
-      console.error('Failed to read theme from localStorage', e);
-    }
-  }, []);
-
-  const applyTheme = useCallback((nextTheme: Theme) => {
-    setTheme(nextTheme);
-    try {
-      localStorage.setItem('theme', nextTheme);
-      document.documentElement.setAttribute('data-theme', nextTheme);
-    } catch (e) {
-      console.error('Failed to save theme to localStorage', e);
-    }
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    applyTheme(theme === 'dark' ? 'light' : 'dark');
-  }, [theme, applyTheme]);
-
-  if (!mounted) {
-    return (
-      <header className="header">
-        <div className="header-inner">
-          <Link href="/" className="header-logo">
-            <svg className="header-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2L2 7l10 5 10-5-10-5z" />
-              <path d="M2 17l10 5 10-5" />
-              <path d="M2 12l10 5 10-5" />
-            </svg>
-            <div>
-              <span className="header-logo-title">Historical Atlas</span>
-              <span className="header-logo-subtitle">World War History</span>
-            </div>
-          </Link>
-
-          <nav className="header-nav">
-            <Link href="/" className="header-nav-link">Regions</Link>
-            <Link href="/timeline" className="header-nav-link">Timeline</Link>
-            <Link href="/map" className="header-nav-link">Maps</Link>
-            <Link href="/search" className="header-nav-link">Search</Link>
-            <Link href="/admin/login" className="header-nav-link header-admin-link" aria-label="Admin portal" title="Admin portal">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="header-admin-icon">
-                <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-            </Link>
-          </nav>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <button className="theme-toggle" aria-label="Switch to light theme" title="Switch to light theme">
-              <div className="theme-toggle-track">
-                <div className="theme-toggle-thumb dark">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="theme-icon">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                  </svg>
-                </div>
-              </div>
-            </button>
-            <button className="header-mobile-btn" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} aria-label="Toggle menu">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </header>
-    );
-  }
-
-  return (
-    <header className="header">
-      <div className="header-inner">
-        {/* Logo */}
-        <Link href="/" className="header-logo">
-          <svg className="header-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 2L2 7l10 5 10-5-10-5z" />
-            <path d="M2 17l10 5 10-5" />
-            <path d="M2 12l10 5 10-5" />
-          </svg>
-          <div>
-            <span className="header-logo-title">Historical Atlas</span>
-            <span className="header-logo-subtitle">World War History</span>
-          </div>
-        </Link>
-
-        {/* Desktop Navigation */}
-        <nav className="header-nav">
-          <Link href="/" className="header-nav-link">
-            Home
-          </Link>
-          <Link href="/timeline" className="header-nav-link">
-            Timeline
-          </Link>
-          <Link href="/map" className="header-nav-link">
-            Maps
-          </Link>
-          <Link href="/search" className="header-nav-link">
-            Search
-          </Link>
-          <Link href="/admin/login" className="header-nav-link header-admin-link" aria-label="Admin portal" title="Admin portal">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="header-admin-icon">
-              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
-          </Link>
-        </nav>
-
-        {/* Theme Toggle + Mobile Menu */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <button
-            onClick={toggleTheme}
-            className="theme-toggle"
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-          >
-            <div className="theme-toggle-track">
-              <div className={`theme-toggle-thumb ${theme}`}>
-                {theme === 'dark' ? (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="theme-icon">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="theme-icon">
-                    <circle cx="12" cy="12" r="5" />
-                    <line x1="12" y1="1" x2="12" y2="3" />
-                    <line x1="12" y1="21" x2="12" y2="23" />
-                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                    <line x1="1" y1="12" x2="3" y2="12" />
-                    <line x1="21" y1="12" x2="23" y2="12" />
-                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-                  </svg>
-                )}
-              </div>
-            </div>
-          </button>
-
-          <button
-            className="header-mobile-btn"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            )}
-          </button>
-        </div>
+    if (!menuOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setMenuPath(null); menuButton.current?.focus(); }
+    };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [menuOpen]);
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch { /* Theme still applies when storage is unavailable. */ }
+  };
+  const navigation = (mobile = false) => links.map(([href, label]) => {
+    const active = href === '/' ? pathname === '/' || pathname.startsWith('/region/') : pathname === href || href === '/map' && pathname === '/maps';
+    return <Link href={href} key={href} className={mobile ? 'header-mobile-link' : 'header-nav-link'} aria-current={active ? 'page' : undefined} onClick={() => setMenuPath(null)}>{label}</Link>;
+  });
+  return <header className="header">
+    <div className="header-inner">
+      <Link href="/" className="header-logo" aria-label="Historical Atlas home">
+        <svg className="header-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m12 4 3 8-3 8-3-8 3-8ZM4 12h16" /></svg>
+        <span><span className="header-logo-title">Historical Atlas</span><span className="header-logo-subtitle">An archive of world warfare</span></span>
+      </Link>
+      <nav className="header-nav" aria-label="Primary navigation">{navigation()}</nav>
+      <div className="header-actions">
+        <Link href="/admin/login" className="header-admin-link" aria-label="Admin portal" title="Admin portal"><svg className="header-admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 22v-3a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v3" /></svg></Link>
+        <button className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}><span className="theme-toggle-track"><span className={`theme-toggle-thumb ${theme}`}><svg className="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{theme === 'dark' ? <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z" /> : <><circle cx="12" cy="12" r="4" /><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" /></>}</svg></span></span></button>
+        <button ref={menuButton} className="header-mobile-btn" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuPath(menuOpen ? null : pathname)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d={menuOpen ? 'm6 6 12 12M6 18 18 6' : 'M4 6h16M4 12h16M4 18h16'} /></svg></button>
       </div>
-
-      {/* Mobile Navigation */}
-      {mobileMenuOpen && (
-        <nav className="header-mobile-nav">
-          <Link href="/" className="header-mobile-link" onClick={() => setMobileMenuOpen(false)}>Home</Link>
-          <Link href="/timeline" className="header-mobile-link" onClick={() => setMobileMenuOpen(false)}>Timeline</Link>
-          <Link href="/map" className="header-mobile-link" onClick={() => setMobileMenuOpen(false)}>Maps</Link>
-          <Link href="/search" className="header-mobile-link" onClick={() => setMobileMenuOpen(false)}>Search</Link>
-          <Link href="/admin/login" className="header-mobile-link" onClick={() => setMobileMenuOpen(false)}>Admin</Link>
-        </nav>
-      )}
-    </header>
-  );
+    </div>
+    {menuOpen && <nav id="mobile-navigation" className="header-mobile-nav" aria-label="Mobile navigation">{navigation(true)}</nav>}
+  </header>;
 }

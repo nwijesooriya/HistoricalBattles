@@ -35,10 +35,33 @@ const rgba = (hex: string, opacity: number) => {
   return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
 };
 
+function contrastColor(color: string, theme: ThemeMode, fallback: string): string {
+  const luminance = (hex: string) => {
+    const channels = hex.match(/[a-f\d]{2}/gi)?.map(c => {
+      const value = parseInt(c, 16) / 255;
+      return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+    });
+    return channels ? channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722 : 0;
+  };
+  if (!/^#[a-f\d]{6}$/i.test(color)) return fallback;
+  const fg = luminance(color);
+  const bg = luminance(theme === 'dark' ? '#101413' : '#f7f6f1');
+  return (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05) >= 4.5 ? color : fallback;
+}
+
 export default function HomepageHero({ settings, previewMode = false, themeOverride, className }: HomepageHeroProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [failedVideo, setFailedVideo] = useState('');
+  const [loadedVideo, setLoadedVideo] = useState('');
+  const reducedMotion = useSyncExternalStore(
+    callback => { const query = matchMedia('(prefers-reduced-motion: reduce)'); query.addEventListener('change', callback); return () => query.removeEventListener('change', callback); },
+    () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+    () => true
+  );
   const [viewport, setViewport] = useState<ViewportMode>('desktop');
   const mergedSettings = useMemo(() => mergeHomepageSettings(settings), [settings]);
+  const mediaError = failedVideo === mergedSettings.heroVideo?.url;
   const responsiveSettings = mergedSettings.responsiveSettings[viewport];
 
   const theme = useSyncExternalStore<ThemeMode>(
@@ -81,10 +104,11 @@ export default function HomepageHero({ settings, previewMode = false, themeOverr
     video.volume = mergedSettings.playbackSettings.volume;
     video.playbackRate = mergedSettings.playbackSettings.playbackRate;
 
-    if (mergedSettings.playbackSettings.autoplay) {
+    if (mergedSettings.playbackSettings.autoplay && !reducedMotion) {
       video.play().catch(() => undefined);
     }
-  }, [mergedSettings]);
+    if (reducedMotion) video.pause();
+  }, [mergedSettings, reducedMotion]);
 
   const objectPosition =
     mergedSettings.appearanceSettings.objectPosition === 'custom'
@@ -93,10 +117,11 @@ export default function HomepageHero({ settings, previewMode = false, themeOverr
 
   const videoStyle = {
     width: `${responsiveSettings.width}%`,
-    height: `${responsiveSettings.height}%`,
+    height: ['contain', 'scale-down'].includes(mergedSettings.appearanceSettings.objectFit) ? 'auto' : `${responsiveSettings.height}%`,
+    maxHeight: `${responsiveSettings.height}%`,
     transform: `translate(-50%, -50%) translate(${mergedSettings.appearanceSettings.positionX + responsiveSettings.positionX}px, ${mergedSettings.appearanceSettings.positionY + responsiveSettings.positionY}px) scale(${mergedSettings.appearanceSettings.scale * responsiveSettings.scale}) rotate(${mergedSettings.appearanceSettings.rotation}deg)`,
     borderRadius: `${mergedSettings.appearanceSettings.borderRadius}px`,
-    objectFit: mergedSettings.appearanceSettings.objectFit,
+    objectFit: mergedSettings.appearanceSettings.objectFit === 'fill' ? 'cover' : mergedSettings.appearanceSettings.objectFit,
     objectPosition,
     opacity: mergedSettings.appearanceSettings.opacity * themeSettings.opacity,
     filter: [
@@ -139,35 +164,15 @@ export default function HomepageHero({ settings, previewMode = false, themeOverr
       } as CSSProperties;
 
   const buildRichTextStyle = (style: HomepageTextStyle): CSSProperties => ({
-    color: style.color,
+    color: contrastColor(style.color, theme, style === headingStyle ? 'var(--color-text)' : 'var(--color-text-secondary)'),
     fontWeight: style.bold ? 700 : 400,
     fontStyle: style.italic ? 'italic' : 'normal',
     textDecorationLine: style.underline ? 'underline' : 'none',
   });
 
   return (
-    <section className={className ?? 'hero'}>
-      <div className="hero-bg">
-        {mergedSettings.heroVideo?.url ? (
-          <video
-            ref={videoRef}
-            key={mergedSettings.heroVideo.url}
-            className="hero-video"
-            src={mergedSettings.heroVideo.url}
-            autoPlay={mergedSettings.playbackSettings.autoplay}
-            loop={mergedSettings.playbackSettings.loop}
-            muted={mergedSettings.playbackSettings.muted}
-            playsInline
-            preload="metadata"
-            style={videoStyle}
-          />
-        ) : (
-          <div className="hero-video hero-video-fallback" />
-        )}
-        <div className="hero-video-overlay" style={overlayStyle} />
-        <div className="hero-video-overlay hero-video-theme-overlay" style={{ backgroundColor: themeOverlay }} />
-        <div className="hero-video-overlay hero-video-responsive-overlay" style={{ backgroundColor: responsiveOverlay }} />
-      </div>
+    <section className={[className ?? 'hero', 'atlas-hero'].join(' ')}>
+
 
       <div className="hero-content">
         <div className="hero-panel" style={panelStyle}>
@@ -204,9 +209,6 @@ export default function HomepageHero({ settings, previewMode = false, themeOverr
                 {mergedSettings.heroText.secondaryButton.label}
               </Link>
             </div>
-          </div>
-
-          <aside className="hero-aside">
             <div className="hero-stats">
               {mergedSettings.statistics.map((stat, index) => (
                 <div key={`${stat.label}-${index}`} className="hero-stat">
@@ -214,6 +216,38 @@ export default function HomepageHero({ settings, previewMode = false, themeOverr
                   <span className="hero-stat-label">{stat.label}</span>
                 </div>
               ))}
+            </div>
+          </div>
+
+          <aside className="hero-aside">
+            <div className="hero-media" data-loaded={loadedVideo === mergedSettings.heroVideo?.url}>
+      <div className="hero-bg" aria-hidden="true">
+        {mergedSettings.heroVideo?.url && !mergedSettings.removeHeroVideo ? (
+          <video
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onError={() => setFailedVideo(mergedSettings.heroVideo?.url ?? '')}
+            onLoadedData={() => setLoadedVideo(mergedSettings.heroVideo?.url ?? '')}
+            ref={videoRef}
+            key={mergedSettings.heroVideo.url}
+            className="hero-video"
+            src={mergedSettings.heroVideo.url}
+            autoPlay={mergedSettings.playbackSettings.autoplay && !reducedMotion}
+            loop={mergedSettings.playbackSettings.loop}
+            muted={mergedSettings.playbackSettings.muted}
+            playsInline
+            preload="metadata"
+            style={videoStyle}
+          />
+        ) : (
+          <div className="hero-video hero-video-fallback" />
+        )}
+        <div className="hero-video-overlay" style={overlayStyle} />
+        <div className="hero-video-overlay hero-video-theme-overlay" style={{ backgroundColor: themeOverlay }} />
+        <div className="hero-video-overlay hero-video-responsive-overlay" style={{ backgroundColor: responsiveOverlay }} />
+      </div>
+              {mergedSettings.heroVideo?.url && !mergedSettings.removeHeroVideo && !mediaError && <button className="hero-playback" onClick={() => { const video = videoRef.current; if (!video) return; if (video.paused) void video.play().catch(() => setFailedVideo(mergedSettings.heroVideo?.url ?? '')); else video.pause(); }} aria-label={playing ? 'Pause hero video' : 'Play hero video'}>{playing ? 'Pause motion' : 'Play motion'}</button>}
+              {mediaError && <p className="hero-media-status" role="status">The historical film is temporarily unavailable.</p>}
             </div>
           </aside>
         </div>

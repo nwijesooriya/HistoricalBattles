@@ -9,6 +9,7 @@ import {
 import EraDetailsView from '@/components/EraDetailsView';
 import { Metadata } from 'next';
 import { Region, Era, Kingdom, War, Battle } from '@/types';
+import { refId } from '@/lib/history';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,8 +20,10 @@ interface EraPageProps {
 export async function generateMetadata({ params }: EraPageProps): Promise<Metadata> {
   const { slug, eraSlug } = await params;
   try {
-    const region = await getRegionBySlug(slug);
-    const era = await getEraBySlug(eraSlug);
+    const [region, era] = await Promise.all([
+      getRegionBySlug(slug),
+      getEraBySlug(eraSlug),
+    ]);
     return {
       title: `${era.name} in ${region.name} — Historical Atlas`,
       description: `Explore the Kingdoms, Wars, and Battles of the ${era.name} in ${region.name}. ${era.description}`,
@@ -40,8 +43,10 @@ export default async function EraPage({ params }: EraPageProps) {
   let battles: Battle[] = [];
 
   try {
-    region = await getRegionBySlug(slug);
-    era = await getEraBySlug(eraSlug);
+    [region, era] = await Promise.all([
+      getRegionBySlug(slug),
+      getEraBySlug(eraSlug),
+    ]);
 
     if (!region || !era) {
       return notFound();
@@ -53,18 +58,13 @@ export default async function EraPage({ params }: EraPageProps) {
       getBattlesByEra(era._id),
     ]);
 
-    const getRefId = (ref: any) => {
-      if (!ref) return '';
-      return typeof ref === 'string' ? ref : ref._id;
-    };
-
     // Filter to display only kingdoms, wars, and battles belonging to the current region
-    kingdoms = allKingdoms.filter((k) => getRefId(k.regionId) === region._id);
-    wars = allWars.filter((w) => getRefId(w.regionId) === region._id);
-    battles = allBattles.filter((b) => getRefId(b.regionId) === region._id);
+    kingdoms = allKingdoms.filter((k) => refId(k.regionId) === region._id);
+    wars = allWars.filter((w) => refId(w.regionId) === region._id);
+    battles = allBattles.filter((b) => refId(b.regionId) === region._id);
   } catch (error) {
     console.error('Failed to fetch era page details:', error);
-    return notFound();
+    throw error;
   }
 
   return (

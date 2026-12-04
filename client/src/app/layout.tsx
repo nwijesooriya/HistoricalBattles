@@ -5,6 +5,7 @@ import ConditionalLayout from '@/components/layout/ConditionalLayout';
 import { KnightShowcaseProvider } from '@/context/KnightShowcaseContext';
 
 import './globals.css';
+import './refinements.css';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -44,15 +45,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${cinzel.variable}`} suppressHydrationWarning>
-      <head />
+    <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${cinzel.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('theme');document.documentElement.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}catch(e){}})()` }} /></head>
       <body suppressHydrationWarning>
+        <a href="#main-content" className="skip-link">Skip to content</a>
         <div id="admin-portal"></div>
         <KnightShowcaseProvider>
           <div className="page-wrapper">
             <Header />
             <ConditionalLayout>
-              <main className="page-main">{children}</main>
+              <main id="main-content" className="page-main" tabIndex={-1}>{children}</main>
             </ConditionalLayout>
           </div>
         </KnightShowcaseProvider>

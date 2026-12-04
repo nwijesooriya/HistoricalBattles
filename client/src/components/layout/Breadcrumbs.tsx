@@ -25,7 +25,7 @@ function generateBreadcrumbs(pathname: string): BreadcrumbItem[] {
       .replace(/-/g, ' ')
       .replace(/\b\w/g, (c) => c.toUpperCase());
 
-    breadcrumbs.push({ label, href: currentPath });
+    if (!['region', 'kingdom', 'war', 'battle'].includes(segment)) breadcrumbs.push({ label, href: currentPath });
   }
 
   return breadcrumbs;

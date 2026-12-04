@@ -1,4 +1,4 @@
-import { ApiResponse, AuthResponse, Era, HomepageSettings, Region, Kingdom, War, Battle } from '@/types';
+import { ApiResponse, AuthResponse, Era, HomepageSettings, Region, Kingdom, War, Battle, Commander, Source } from '@/types';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
 
@@ -10,6 +10,7 @@ async function apiFetch<T>(endpoint: string, options?: RequestInit): Promise<T> 
   const url = `${API_BASE_URL}${endpoint}`;
 
   const res = await fetch(url, {
+    signal: AbortSignal.timeout(10000),
     headers: {
       'Content-Type': 'application/json',
       ...options?.headers,
@@ -124,4 +125,20 @@ export async function getWarsByEra(eraId: string): Promise<War[]> {
 export async function getBattlesByEra(eraId: string): Promise<Battle[]> {
   const res = await apiFetch<ApiResponse<Battle[]>>(`/battles/era/${eraId}`);
   return res.data;
+}
+
+export async function getKingdoms(): Promise<Kingdom[]> {
+  return (await apiFetch<ApiResponse<Kingdom[]>>('/kingdoms')).data;
+}
+export async function getWars(): Promise<War[]> {
+  return (await apiFetch<ApiResponse<War[]>>('/wars')).data;
+}
+export async function getBattles(): Promise<Battle[]> {
+  return (await apiFetch<ApiResponse<Battle[]>>('/battles')).data;
+}
+export async function getCommanders(): Promise<Commander[]> {
+  return (await apiFetch<ApiResponse<Commander[]>>('/commanders')).data;
+}
+export async function getSources(): Promise<Source[]> {
+  return (await apiFetch<ApiResponse<Source[]>>('/sources')).data;
 }
