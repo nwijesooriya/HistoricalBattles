@@ -20,8 +20,10 @@ interface EraPageProps {
 export async function generateMetadata({ params }: EraPageProps): Promise<Metadata> {
   const { slug, eraSlug } = await params;
   try {
-    const region = await getRegionBySlug(slug);
-    const era = await getEraBySlug(eraSlug);
+    const [region, era] = await Promise.all([
+      getRegionBySlug(slug),
+      getEraBySlug(eraSlug),
+    ]);
     return {
       title: `${era.name} in ${region.name} — Historical Atlas`,
       description: `Explore the Kingdoms, Wars, and Battles of the ${era.name} in ${region.name}. ${era.description}`,
@@ -41,8 +43,10 @@ export default async function EraPage({ params }: EraPageProps) {
   let battles: Battle[] = [];
 
   try {
-    region = await getRegionBySlug(slug);
-    era = await getEraBySlug(eraSlug);
+    [region, era] = await Promise.all([
+      getRegionBySlug(slug),
+      getEraBySlug(eraSlug),
+    ]);
 
     if (!region || !era) {
       return notFound();

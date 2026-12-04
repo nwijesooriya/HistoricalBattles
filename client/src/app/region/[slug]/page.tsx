@@ -4,7 +4,7 @@ import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import EraCard from '@/components/cards/EraCard';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Era, Kingdom, War } from '@/types';
+import { Era, Kingdom, Region, War } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: RegionPageProps): Promise<Met
 export default async function RegionPage({ params }: RegionPageProps) {
   const { slug } = await params;
 
-  let region;
+  let region: Region | undefined;
   let eras: Era[] = [];
   let error = null;
   let imageOpacity = 1;
@@ -36,9 +36,25 @@ export default async function RegionPage({ params }: RegionPageProps) {
   let wars: War[] | undefined;
 
   try {
-    region = await getRegionBySlug(slug);
-    eras = await getErasByRegion(region._id);
-    imageOpacity = region.imageOpacity ?? region.image?.opacity ?? 1;
+    const loadedRegion = await getRegionBySlug(slug);
+    region = loadedRegion;
+    const [erasResult, kingdomResult, warResult] = await Promise.allSettled([
+      getErasByRegion(loadedRegion._id),
+      getKingdoms(),
+      getWars(),
+    ]);
+    if (erasResult.status === 'fulfilled') {
+      eras = erasResult.value;
+    } else {
+      error = erasResult.reason instanceof Error ? erasResult.reason.message : 'Failed to load data';
+    }
+    if (kingdomResult.status === 'fulfilled') {
+      kingdoms = kingdomResult.value.filter(k => refId(k.regionId) === loadedRegion._id);
+    }
+    if (warResult.status === 'fulfilled') {
+      wars = warResult.value.filter(w => refId(w.regionId) === loadedRegion._id);
+    }
+    imageOpacity = loadedRegion.imageOpacity ?? loadedRegion.image?.opacity ?? 1;
   } catch (e) {
     if (e instanceof Error && e.message.includes('not found')) {
       notFound();
@@ -49,9 +65,6 @@ export default async function RegionPage({ params }: RegionPageProps) {
   if (!region) {
     throw new Error('The region collection could not be loaded.');
   }
-  const [kingdomResult, warResult] = await Promise.allSettled([getKingdoms(), getWars()]);
-  if (kingdomResult.status === 'fulfilled') kingdoms = kingdomResult.value.filter(k => refId(k.regionId) === region._id);
-  if (warResult.status === 'fulfilled') wars = warResult.value.filter(w => refId(w.regionId) === region._id);
 
   return (
     <>

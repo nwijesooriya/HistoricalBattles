@@ -19,16 +19,19 @@ export default async function HomePage() {
   let homepageSettings: HomepageSettings = createDefaultHomepageSettings();
   let error: string | null = null;
 
-  try {
-    regions = await getRegions();
-  } catch (e) {
-    error = e instanceof Error ? e.message : 'Failed to load regions';
+  const [regionsResult, settingsResult] = await Promise.allSettled([
+    getRegions(),
+    getHomepageSettings(),
+  ]);
+
+  if (regionsResult.status === 'fulfilled') {
+    regions = regionsResult.value;
+  } else {
+    error = regionsResult.reason instanceof Error ? regionsResult.reason.message : 'Failed to load regions';
   }
 
-  try {
-    homepageSettings = await getHomepageSettings();
-  } catch {
-    homepageSettings = createDefaultHomepageSettings();
+  if (settingsResult.status === 'fulfilled') {
+    homepageSettings = settingsResult.value;
   }
 
   return (

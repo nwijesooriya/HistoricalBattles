@@ -12,8 +12,10 @@ interface WarDetailPageProps {
 export default async function WarDetailPage({ params }: WarDetailPageProps) {
   const { slug, eraSlug, warSlug } = await params;
 
-  const region = await getRegionBySlug(slug);
-  const era = await getEraBySlug(eraSlug);
+  const [region, era] = await Promise.all([
+    getRegionBySlug(slug),
+    getEraBySlug(eraSlug),
+  ]);
   if (!region || !era) return notFound();
 
   const wars = await getWarsByEra(era._id);
