@@ -36,9 +36,10 @@ export default async function HomePage() {
       <HomepageHero settings={homepageSettings} />
 
       {/* Regions Grid */}
-      <section className="section">
+      <section className="section" id="regions" aria-labelledby="regions-heading">
         <div className="section-header">
-          <h2 className="section-title">Choose a Region</h2>
+          <span className="eyebrow">The world in context</span>
+          <h2 id="regions-heading" className="section-title">Choose a Region</h2>
           <p className="section-subtitle">
             Select a region to explore its military history through different eras
           </p>
@@ -46,12 +47,12 @@ export default async function HomePage() {
 
         {error ? (
           <div className="error-card">
-            <p className="error-text">⚠️ {error}</p>
-            <p className="error-hint">
-              Make sure the API server is running on{' '}
-              <code>localhost:5000</code>
-            </p>
+            <h3>The regional collection is temporarily unavailable</h3>
+            <p className="error-hint">Please try again shortly to continue exploring.</p>
+            <form action="/#regions"><button className="text-button" type="submit">Try again</button></form>
           </div>
+        ) : regions.length === 0 ? (
+          <div className="empty-card"><h3>The collection is growing</h3><p>Regions will appear here when they are published.</p></div>
         ) : (
           <div className="regions-grid">
             {regions.map((region) => (

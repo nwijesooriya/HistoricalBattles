@@ -9,6 +9,7 @@ import {
 import EraDetailsView from '@/components/EraDetailsView';
 import { Metadata } from 'next';
 import { Region, Era, Kingdom, War, Battle } from '@/types';
+import { refId } from '@/lib/history';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,18 +54,13 @@ export default async function EraPage({ params }: EraPageProps) {
       getBattlesByEra(era._id),
     ]);
 
-    const getRefId = (ref: any) => {
-      if (!ref) return '';
-      return typeof ref === 'string' ? ref : ref._id;
-    };
-
     // Filter to display only kingdoms, wars, and battles belonging to the current region
-    kingdoms = allKingdoms.filter((k) => getRefId(k.regionId) === region._id);
-    wars = allWars.filter((w) => getRefId(w.regionId) === region._id);
-    battles = allBattles.filter((b) => getRefId(b.regionId) === region._id);
+    kingdoms = allKingdoms.filter((k) => refId(k.regionId) === region._id);
+    wars = allWars.filter((w) => refId(w.regionId) === region._id);
+    battles = allBattles.filter((b) => refId(b.regionId) === region._id);
   } catch (error) {
     console.error('Failed to fetch era page details:', error);
-    return notFound();
+    throw error;
   }
 
   return (

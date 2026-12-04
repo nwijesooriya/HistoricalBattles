@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getRegionBySlug, getEraBySlug, getWarsByEra } from '@/lib/api';
+import { refId } from '@/lib/history';
 import ItemDetailArticle from '@/components/ItemDetailArticle';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +17,7 @@ export default async function WarDetailPage({ params }: WarDetailPageProps) {
   if (!region || !era) return notFound();
 
   const wars = await getWarsByEra(era._id);
-  const item = wars.find((w) => w.slug === warSlug);
+  const item = wars.find((w) => w.slug === warSlug && refId(w.regionId) === region._id);
   if (!item) return notFound();
 
   return <ItemDetailArticle region={region} era={era} type="war" item={item} />;

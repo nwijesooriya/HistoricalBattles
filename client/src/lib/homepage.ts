@@ -72,7 +72,7 @@ const defaultContentPanelSettings: HomepageContentPanelSettings = {
 const defaultHeroText = {
   heading: 'Explore the History of World Warfare',
   subtitle:
-    'Journey through millennia of military history with a homepage hero that can be managed entirely from the admin panel.',
+    'Journey through millennia of military history. Discover the civilizations, conflicts, and people that shaped our world.',
   headingStyle: {
     color: '#e8e4dc',
     bold: true,
@@ -113,7 +113,7 @@ const defaultStatistics: HomepageStatistic[] = [
 
 const defaultHeroVideo: HomepageVideoAsset = {
   publicId: '',
-  url: '',
+  url: '/knight.mp4',
 };
 
 export function createDefaultHomepageSettings(): HomepageSettings {

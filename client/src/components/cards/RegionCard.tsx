@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from '@/components/AtlasImage';
 import { Region } from '@/types';
 
 const regionIcons: Record<string, string> = {
@@ -22,10 +23,15 @@ export default function RegionCard({ region }: RegionCardProps) {
     <Link href={`/region/${region.slug}`} className="region-card" id={`region-${region.slug}`}>
       {/* Background image */}
       {region.image?.url && (
-        <div
+        <Image
+          src={region.image.url}
+          alt={region.image.altText || `${region.name} historical landscape`}
+          fill
+          unoptimized
+          sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 33vw"
           className="region-card-image"
           style={{
-            backgroundImage: `url(${region.image.url})`,
+            objectFit: 'cover',
             opacity: imageOpacity,
           }}
         />
@@ -36,7 +42,7 @@ export default function RegionCard({ region }: RegionCardProps) {
 
       {/* Content */}
       <div className="region-card-content">
-        <span className="region-card-icon">{icon}</span>
+        <span className="region-card-icon" aria-hidden="true">{icon}</span>
         <h2 className="region-card-title">{region.name}</h2>
         <p className="region-card-description">{region.description}</p>
         <div className="region-card-cta">

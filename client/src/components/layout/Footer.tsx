@@ -31,7 +31,7 @@ export default function Footer() {
           <div className="footer-links">
             <Link href="/about" className="footer-link">About This Project</Link>
             <Link href="/sources" className="footer-link">Sources</Link>
-            <Link href="/admin" className="footer-link">Admin Panel</Link>
+            <Link href="/admin/login" className="footer-link">Admin Panel</Link>
           </div>
         </div>
       </div>

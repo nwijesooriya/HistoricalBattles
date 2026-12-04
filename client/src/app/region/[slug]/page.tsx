@@ -1,8 +1,10 @@
-import { getRegionBySlug, getErasByRegion } from '@/lib/api';
+import { getRegionBySlug, getErasByRegion, getKingdoms, getWars } from '@/lib/api';
+import { refId } from '@/lib/history';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
 import EraCard from '@/components/cards/EraCard';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Era } from '@/types';
+import { Era, Kingdom, War } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +32,8 @@ export default async function RegionPage({ params }: RegionPageProps) {
   let eras: Era[] = [];
   let error = null;
   let imageOpacity = 1;
+  let kingdoms: Kingdom[] | undefined;
+  let wars: War[] | undefined;
 
   try {
     region = await getRegionBySlug(slug);
@@ -43,11 +47,15 @@ export default async function RegionPage({ params }: RegionPageProps) {
   }
 
   if (!region) {
-    return notFound();
+    throw new Error('The region collection could not be loaded.');
   }
+  const [kingdomResult, warResult] = await Promise.allSettled([getKingdoms(), getWars()]);
+  if (kingdomResult.status === 'fulfilled') kingdoms = kingdomResult.value.filter(k => refId(k.regionId) === region._id);
+  if (warResult.status === 'fulfilled') wars = warResult.value.filter(w => refId(w.regionId) === region._id);
 
   return (
     <>
+      <div className="section" style={{ paddingBlock: '1rem' }}><Breadcrumbs /></div>
       {/* Region Hero */}
       <section className="region-hero">
         {region.image?.url && (
@@ -91,7 +99,7 @@ export default async function RegionPage({ params }: RegionPageProps) {
         ) : (
           <div className="eras-grid">
             {eras.map((era) => (
-              <EraCard key={era._id} era={era} regionSlug={region.slug} />
+              <EraCard key={era._id} era={era} regionSlug={region.slug} kingdomCount={kingdoms?.filter(k => refId(k.eraId) === era._id).length} warCount={wars?.filter(w => refId(w.eraId) === era._id).length} />
             ))}
           </div>
         )}

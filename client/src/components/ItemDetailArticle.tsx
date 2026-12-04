@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
+import Image from '@/components/AtlasImage';
+import { useState, useMemo } from 'react';
 import { Region, Era, Kingdom, War, Battle } from '@/types';
+import { formatYear } from '@/lib/history';
 
 type DetailType = 'kingdom' | 'war' | 'battle';
 
@@ -11,14 +13,6 @@ interface ItemDetailArticleProps {
   era: Era;
   type: DetailType;
   item: Kingdom | War | Battle;
-}
-
-function formatYear(year: number | string | undefined): string {
-  if (year === undefined || year === null || year === '') return '—';
-  const numericYear = typeof year === 'string' ? parseInt(year, 10) : year;
-  if (isNaN(numericYear)) return String(year);
-  if (numericYear < 0) return `${Math.abs(numericYear)} BCE`;
-  return `${numericYear} CE`;
 }
 
 /**
@@ -50,14 +44,15 @@ function extractHeadings(html: string): { id: string; text: string; level: numbe
  * Adds IDs to headings in HTML content for anchor links
  */
 function addHeadingIds(html: string, headings: { id: string; text: string; level: number }[]): string {
-  let modifiedHtml = html;
+  const modifiedHtml = html;
   let counter = 0;
 
   return modifiedHtml.replace(/<h([1-6])([^>]*)>(.*?)<\/h\1>/gi, (match, level, attrs, content) => {
+    if (!content.replace(/<[^>]*>/g, '').trim()) return match;
     counter++;
-    const heading = headings.find((h, i) => i === counter - 1);
+    const heading = headings[counter - 1];
     if (heading) {
-      return `<h${level}${attrs} id="${heading.id}">${content}</h${level}>`;
+      return `<h${level}${attrs.replace(/\s+id=["'][^"']*["']/gi, '')} id="${heading.id}">${content}</h${level}>`;
     }
     return match;
   });
@@ -80,29 +75,25 @@ export default function ItemDetailArticle({
   const isBattle = type === 'battle';
   const battle = item as Battle;
 
-  const [headings, setHeadings] = useState<{ id: string; text: string; level: number }[]>([]);
+  const articleContent = useMemo(() => item.description.replace(/<(\/?)h1\b/gi, '<$1h2'), [item.description]);
+  const headings = useMemo(() => extractHeadings(articleContent), [articleContent]);
   const [activeHeading, setActiveHeading] = useState<string>('');
 
-  useEffect(() => {
-    const extractedHeadings = extractHeadings(item.description);
-    setHeadings(extractedHeadings);
-  }, [item.description]);
-
-  const contentWithIds = addHeadingIds(item.description, headings);
+  const contentWithIds = addHeadingIds(articleContent, headings);
 
   const scrollToHeading = (id: string) => {
     const element = document.getElementById(id);
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      element.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
       setActiveHeading(id);
     }
   };
 
   return (
-    <article className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
+    <article className="history-article min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
       {/* Breadcrumb / Back navigation */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <nav className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]" aria-label="Breadcrumb">
+        <nav className="flex flex-wrap items-center gap-2 text-sm text-[var(--color-text-muted)]" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-[var(--color-accent)] transition-colors">Home</Link>
           <span aria-hidden="true">/</span>
           <Link href={`/region/${region.slug}`} className="hover:text-[var(--color-accent)] transition-colors">{region.name}</Link>
@@ -159,12 +150,12 @@ export default function ItemDetailArticle({
       </header>
 
       {/* Article Body */}
-      <div className="max-w-full px-4 sm:px-6 lg:px-8 pb-20 min-h-0">
+      <div className="article-layout px-4 sm:px-6 lg:px-8 pb-20 min-h-0">
         <div className="flex flex-col lg:flex-row gap-8 min-h-0">
           {/* Table of Contents Sidebar */}
           {headings.length > 0 && (
             <aside className="lg:w-72 flex-shrink-0 order-2 lg:order-1 min-h-0">
-              <div className="sticky top-6 p-6 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300 min-h-0">
+              <div className="article-toc sticky top-6 p-6 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300 min-h-0">
                 <h2 className="text-sm font-semibold uppercase tracking-widest text-[var(--color-text-muted)] border-b border-[var(--color-border)] pb-2 mb-4">
                   Contents
                 </h2>
@@ -189,7 +180,7 @@ export default function ItemDetailArticle({
           )}
 
           {/* Main content area - wide like Google search results */}
-          <div className="flex-1 min-w-0 order-1 lg:order-2 min-h-0">
+          <div className="article-body flex-1 min-w-0 order-1 lg:order-2 min-h-0">
             {/* At a Glance panel - moved to top */}
             <div className="mb-8 p-6 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300">
               <h2 className="text-sm font-semibold uppercase tracking-widest text-[var(--color-text-muted)] border-b border-[var(--color-border)] pb-2 mb-4">
@@ -248,16 +239,18 @@ export default function ItemDetailArticle({
             <div className="flex flex-col gap-8">
               {item.image?.url && (
                 <div className="w-full overflow-hidden rounded-xl border border-[var(--color-border)]">
-                  <img
+                  <Image
+                    width={item.image.width || 1200} height={item.image.height || 800} unoptimized sizes="(max-width: 768px) 100vw, 760px"
                     src={item.image.url}
-                    alt={item.name}
+                    alt={item.image?.altText || item.name}
+                    loading="lazy"
                     className="w-full h-auto object-cover max-h-[400px]"
                   />
                 </div>
               )}
 
               <div
-                className="rte-editor text-[var(--color-text-secondary)] text-base md:text-lg leading-relaxed px-0 pb-8 min-h-0"
+                className="article-prose rte-editor text-[var(--color-text-secondary)] text-base md:text-lg leading-relaxed px-0 pb-8 min-h-0"
                 dangerouslySetInnerHTML={{ __html: contentWithIds }}
               />
             </div>

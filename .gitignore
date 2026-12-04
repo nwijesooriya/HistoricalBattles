@@ -25,3 +25,6 @@ server/src/uploads/*
 
 # Coverage
 coverage/
+
+# Local UI review screenshots and browser reports
+/artifacts/

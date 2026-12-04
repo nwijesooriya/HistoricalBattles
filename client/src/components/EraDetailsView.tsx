@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from '@/components/AtlasImage';
 import { Region, Era, Kingdom, War, Battle } from '@/types';
+import { formatYear } from '@/lib/history';
+import Breadcrumbs from '@/components/layout/Breadcrumbs';
 
 interface EraDetailsViewProps {
   region: Region;
@@ -10,14 +13,6 @@ interface EraDetailsViewProps {
   kingdoms: Kingdom[];
   wars: War[];
   battles: Battle[];
-}
-
-function formatYear(year: number | string | undefined): string {
-  if (year === undefined || year === null) return '';
-  const numericYear = typeof year === 'string' ? parseInt(year, 10) : year;
-  if (isNaN(numericYear)) return String(year);
-  if (numericYear < 0) return `${Math.abs(numericYear)} BCE`;
-  return `${numericYear} CE`;
 }
 
 /**
@@ -82,6 +77,7 @@ export default function EraDetailsView({
 
   return (
     <>
+      <div className="section" style={{ paddingBlock: '1rem' }}><Breadcrumbs /></div>
 
       {/* Era Hero Section */}
       <section className="region-hero relative overflow-hidden py-16 md:py-24 bg-[var(--color-bg-alt)] border-b border-[var(--color-border)]">
@@ -108,7 +104,7 @@ export default function EraDetailsView({
               {formatYear(era.startYear)} — {formatYear(era.endYear)}
             </span>
           </div>
-          <p className="max-w-3xl text-base md:text-lg text-[var(--color-text-secondary)] leading-relaxed font-sans line-clamp-4">
+          <p className="max-w-3xl text-base md:text-lg text-[var(--color-text-secondary)] leading-relaxed font-sans">
             {era.description}
           </p>
         </div>
@@ -118,7 +114,7 @@ export default function EraDetailsView({
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 p-1.5 bg-[var(--color-bg-alt)] border border-[var(--color-border)] rounded-xl sm:rounded-full max-w-2xl mx-auto shadow-lg">
           <button
-            onClick={() => setActiveTab('kingdom')}
+            aria-pressed={activeTab === 'kingdom'} onClick={() => setActiveTab('kingdom')}
             className={`w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg sm:rounded-full text-sm font-semibold transition-all duration-200 cursor-pointer ${activeTab === 'kingdom'
                 ? 'bg-[var(--color-surface)] text-[var(--color-accent)] border border-[var(--color-border)] shadow-md'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] border border-transparent'
@@ -135,7 +131,7 @@ export default function EraDetailsView({
           </button>
 
           <button
-            onClick={() => setActiveTab('war')}
+            aria-pressed={activeTab === 'war'} onClick={() => setActiveTab('war')}
             className={`w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg sm:rounded-full text-sm font-semibold transition-all duration-200 cursor-pointer ${activeTab === 'war'
                 ? 'bg-[var(--color-surface)] text-red-400 border border-[var(--color-border)] shadow-md'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] border border-transparent'
@@ -152,7 +148,7 @@ export default function EraDetailsView({
           </button>
 
           <button
-            onClick={() => setActiveTab('battle')}
+            aria-pressed={activeTab === 'battle'} onClick={() => setActiveTab('battle')}
             className={`w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg sm:rounded-full text-sm font-semibold transition-all duration-200 cursor-pointer ${activeTab === 'battle'
                 ? 'bg-[var(--color-surface)] text-amber-500 border border-[var(--color-border)] shadow-md'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] border border-transparent'
@@ -206,10 +202,11 @@ export default function EraDetailsView({
                       >
                         <div className="relative w-full sm:w-48 h-48 sm:h-36 shrink-0 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-alt)]">
                           {k.image?.url ? (
-                            <img
+                            <Image
+                              fill unoptimized sizes="(max-width: 640px) 100vw, 192px"
                               src={k.image.url}
-                              alt={k.name}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              loading="lazy" alt={k.image?.altText || k.name}
+                              className="w-full h-full object-cover group-hover:scale-[1.025] transition-transform duration-300"
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-4xl opacity-40">👑</div>
@@ -218,7 +215,7 @@ export default function EraDetailsView({
                         <div className="flex flex-col justify-between flex-1 h-full">
                           <div className="space-y-2">
                             {/* Header & Date */}
-                            <div className="flex justify-between items-start">
+                            <div className="flex flex-wrap justify-between items-start gap-3">
                               <h3 className="text-xl font-bold text-[var(--color-text)] group-hover:text-yellow-500 transition-colors duration-200">
                                 {k.name}
                               </h3>
@@ -285,10 +282,11 @@ export default function EraDetailsView({
                       >
                         <div className="relative w-full sm:w-48 h-48 sm:h-36 shrink-0 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-alt)]">
                           {w.image?.url ? (
-                            <img
+                            <Image
+                              fill unoptimized sizes="(max-width: 640px) 100vw, 192px"
                               src={w.image.url}
-                              alt={w.name}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              loading="lazy" alt={w.image?.altText || w.name}
+                              className="w-full h-full object-cover group-hover:scale-[1.025] transition-transform duration-300"
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-4xl opacity-40">🏴</div>
@@ -297,7 +295,7 @@ export default function EraDetailsView({
                         <div className="flex flex-col justify-between flex-1 h-full">
                           <div className="space-y-2">
                             {/* Header & Date */}
-                            <div className="flex justify-between items-start">
+                            <div className="flex flex-wrap justify-between items-start gap-3">
                               <h3 className="text-xl font-bold text-[var(--color-text)] group-hover:text-red-400 transition-colors duration-200">
                                 {w.name}
                               </h3>
@@ -364,10 +362,11 @@ export default function EraDetailsView({
                       >
                         <div className="relative w-full sm:w-48 h-48 sm:h-36 shrink-0 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-alt)] m-4 sm:m-0">
                           {b.image?.url ? (
-                            <img
+                            <Image
+                              fill unoptimized sizes="(max-width: 640px) 100vw, 192px"
                               src={b.image.url}
-                              alt={b.name}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                              loading="lazy" alt={b.image?.altText || b.name}
+                              className="w-full h-full object-cover group-hover:scale-[1.025] transition-transform duration-300"
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-4xl opacity-40">⚔️</div>
@@ -376,7 +375,7 @@ export default function EraDetailsView({
                         <div className="flex flex-col justify-between p-4 flex-1 h-full">
                           <div className="space-y-2">
                             {/* Header & Date */}
-                            <div className="flex justify-between items-start">
+                            <div className="flex flex-wrap justify-between items-start gap-3">
                               <h3 className="text-xl font-bold text-[var(--color-text)] group-hover:text-amber-500 transition-colors duration-200">
                                 {b.name}
                               </h3>
